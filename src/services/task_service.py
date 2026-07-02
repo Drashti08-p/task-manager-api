@@ -25,11 +25,34 @@ class TaskService:
 
         return tasks
 
-    def create_task(self):
-        pass
+    def create_task(self,title,description,priority):
+        tasks = self.get_tasks()
+        task_id=len(tasks)+1
+
+        # Create new task
+        task = {
+            "id": task_id,
+            "title": title,
+            "description": description,
+            "status": "Pending",
+            "priority": priority,
+        }
+        tasks.append(task)
+        
+        self._save_tasks(tasks)
+
+        return task
+        
 
     def update_task(self):
         pass
 
     def delete_task(self):
         pass
+    def _save_tasks(self, tasks):
+        """
+        Save all tasks to the JSON file.
+        """
+
+        with open(self.file_path, "w") as file:
+            json.dump(tasks, file, indent=4) 

@@ -8,10 +8,23 @@ def main():
     print("       Task Management System")
     print("=" * 50)
 
-    tasks = task_service.get_tasks()
+    print("\nCreate New Task\n")
+
+    title=input("Enter Task Title:")
+    description=input("Enter Task Description:")
+    priority=input("Enter Task Priority:")
+
+    tasks  = task_service.create_task(
+        title=title,
+        description=description,
+        priority=priority
+    )
+    print("\nTask Created Successfully!")
+    print(tasks)
 
     print("Current Tasks:")
-    print(tasks)
+    print(task_service.get_tasks())
+
 
 
 if __name__ == "__main__":

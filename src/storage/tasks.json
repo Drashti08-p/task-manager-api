@@ -1,1 +1,9 @@
-[]
+[
+    {
+        "id": 1,
+        "title": "New Test Task",
+        "description": "Testing Description",
+        "status": "Pending",
+        "priority": "High"
+    }
+]
