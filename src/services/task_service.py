@@ -38,17 +38,44 @@ class TaskService:
             "priority": priority,
         }
         tasks.append(task)
-        
+
         self._save_tasks(tasks)
 
         return task
         
 
-    def update_task(self):
-        pass
+    def update_task(self,task_id,title,description,priority):
+        """
+        Update an existing task.
+        """
+        tasks = self.get_tasks()
 
-    def delete_task(self):
-        pass
+        for task in tasks:
+            if task["id"] == task_id:
+                task["title"]=title
+                task["description"]=description
+                task["priority"]=priority
+
+                self._save_tasks(tasks)
+
+                return task
+
+
+        return None
+
+    def delete_task(self,task_id):
+        """
+        Delete a task by its ID.
+        """
+        tasks = self.get_tasks()
+        for task in tasks:
+            if task["id"] == task_id:
+                tasks.remove(task)
+                self._save_tasks(tasks)
+
+                return True
+        
+        return False
     def _save_tasks(self, tasks):
         """
         Save all tasks to the JSON file.
@@ -56,3 +83,53 @@ class TaskService:
 
         with open(self.file_path, "w") as file:
             json.dump(tasks, file, indent=4) 
+
+    def search_by_id(self, task_id):
+        tasks = self.get_tasks()
+
+        for task in tasks:
+            if task["id"] == task_id:
+                return task
+
+        return None
+    
+    def search_by_title(self, title):
+        """
+        Search tasks by title.
+        """
+        tasks = self.get_tasks()
+
+        found_tasks = []
+
+        for task in tasks:
+            if title.lower() in task["title"].lower():
+                found_tasks.append(task)
+
+        return found_tasks
+    
+    def search_by_status(self, status):
+        """
+        Search tasks by status.
+        """
+        tasks = self.get_tasks()
+
+        found_tasks = []
+
+        for task in tasks:
+            if task["status"].lower() == status.lower():
+                found_tasks.append(task)
+
+        return found_tasks
+    
+    def search_by_priority(self,priority):
+        """
+        Search tasks by priority.
+        """
+        tasks = self.get_tasks()
+
+        found_tasks = []
+        for task in tasks:
+            if task["priority"].lower() == priority.lower():
+                found_tasks.append(task)
+            
+        return found_tasks
