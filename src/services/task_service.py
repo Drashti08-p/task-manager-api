@@ -133,3 +133,17 @@ class TaskService:
                 found_tasks.append(task)
             
         return found_tasks
+    
+    def mark_task_completed(self,task_id):
+        """
+        Mark a task as completed.
+        """
+        tasks = self.get_tasks()
+
+        for task in tasks:
+            if task["id"] == task_id:
+                task["status"] = "Completed"
+                self._save_tasks(tasks)
+                return task
+            
+        return None

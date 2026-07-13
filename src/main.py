@@ -40,7 +40,9 @@ def show_menu():
     print("3. Update Task")
     print("4. Delete Task")
     print("5. Search Task")
-    print("6. Exit")
+    print("6. Mark Task as completed")
+    print("7. Exit")
+
     print("=" * 50)
 
 
@@ -156,7 +158,22 @@ def search_task():
 
     else:
         print("\nInvalid option.")
+    print("6. Exit")
+def mark_task_completed():
+    """
+    Mark a task as completed.
+    """
+    print("\nMark Task as Completed\n")
 
+    task_id = int(input("Enter Task ID: "))
+
+    task = task_service.mark_task_completed(task_id)
+
+    if task:
+        print("\nTask marked as Completed.\n")
+        print_task(task)
+    else:
+        print("\nTask not found.")
 
 def main():
     """
@@ -183,6 +200,9 @@ def main():
             search_task()
 
         elif choice == "6":
+            mark_task_completed()
+
+        elif choice == "7":
             print("\nThank you for using Task Manager.")
             break
 
