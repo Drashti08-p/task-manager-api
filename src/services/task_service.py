@@ -1,6 +1,14 @@
 import json
 from pathlib import Path
 
+from utils.constants import (
+    PRIORITY_HIGH,
+    PRIORITY_LOW,
+    PRIORITY_MEDIUM,
+    TASK_STATUS_COMPLETED,
+    TASK_STATUS_PENDING,
+)
+
 
 class TaskService:
     """
@@ -10,41 +18,66 @@ class TaskService:
     def __init__(self):
         self.file_path = Path("src/storage/tasks.json")
 
-    def get_tasks(self):
+    def get_tasks(self) -> list:
         """
         Read all tasks from the JSON file.
         """
-
-        # If the file doesn't exist, return an empty list
         if not self.file_path.exists():
             return []
 
-        # Read tasks from the JSON file
         with open(self.file_path, "r") as file:
-            tasks = json.load(file)
+            return json.load(file)
 
-        return tasks
+    def _save_tasks(self, tasks: list) -> None:
+        """
+        Save tasks to the JSON file.
+        """
+        with open(self.file_path, "w") as file:
+            json.dump(tasks, file, indent=4)
 
-    def create_task(self,title,description,priority):
+    def _generate_task_id(self) -> int:
+        """
+        Generate the next unique task ID.
+        """
         tasks = self.get_tasks()
-        task_id=len(tasks)+1
 
-        # Create new task
+        if not tasks:
+            return 1
+
+        max_id = max(task["id"] for task in tasks)
+        return max_id + 1
+
+    def create_task(
+        self,
+        title: str,
+        description: str,
+        priority: str,
+    ) -> dict:
+        """
+        Create a new task.
+        """
+        tasks = self.get_tasks()
+
         task = {
-            "id": task_id,
+            "id": self._generate_task_id(),
             "title": title,
             "description": description,
-            "status": "Pending",
+            "status": TASK_STATUS_PENDING,
             "priority": priority,
         }
-        tasks.append(task)
 
+        tasks.append(task)
         self._save_tasks(tasks)
 
         return task
-        
 
-    def update_task(self,task_id,title,description,priority):
+    def update_task(
+        self,
+        task_id: int,
+        title: str,
+        description: str,
+        priority: str,
+    ) -> dict :
         """
         Update an existing task.
         """
@@ -52,39 +85,33 @@ class TaskService:
 
         for task in tasks:
             if task["id"] == task_id:
-                task["title"]=title
-                task["description"]=description
-                task["priority"]=priority
+                task["title"] = title
+                task["description"] = description
+                task["priority"] = priority
 
                 self._save_tasks(tasks)
-
                 return task
-
 
         return None
 
-    def delete_task(self,task_id):
+    def delete_task(self, task_id: int) -> bool:
         """
-        Delete a task by its ID.
+        Delete a task by ID.
         """
         tasks = self.get_tasks()
+
         for task in tasks:
             if task["id"] == task_id:
                 tasks.remove(task)
                 self._save_tasks(tasks)
-
                 return True
-        
+
         return False
-    def _save_tasks(self, tasks):
-        """
-        Save all tasks to the JSON file.
-        """
 
-        with open(self.file_path, "w") as file:
-            json.dump(tasks, file, indent=4) 
-
-    def search_by_id(self, task_id):
+    def search_by_id(self, task_id: int) -> dict:
+        """
+        Search task by ID.
+        """
         tasks = self.get_tasks()
 
         for task in tasks:
@@ -92,49 +119,44 @@ class TaskService:
                 return task
 
         return None
-    
-    def search_by_title(self, title):
+
+    def search_by_title(self, title: str) -> list:
         """
         Search tasks by title.
         """
         tasks = self.get_tasks()
 
-        found_tasks = []
+        return [
+            task
+            for task in tasks
+            if title.lower() in task["title"].lower()
+        ]
 
-        for task in tasks:
-            if title.lower() in task["title"].lower():
-                found_tasks.append(task)
-
-        return found_tasks
-    
-    def search_by_status(self, status):
+    def search_by_status(self, status: str) -> list:
         """
         Search tasks by status.
         """
         tasks = self.get_tasks()
 
-        found_tasks = []
+        return [
+            task
+            for task in tasks
+            if task["status"].lower() == status.lower()
+        ]
 
-        for task in tasks:
-            if task["status"].lower() == status.lower():
-                found_tasks.append(task)
-
-        return found_tasks
-    
-    def search_by_priority(self,priority):
+    def search_by_priority(self, priority: str) -> list:
         """
         Search tasks by priority.
         """
         tasks = self.get_tasks()
 
-        found_tasks = []
-        for task in tasks:
-            if task["priority"].lower() == priority.lower():
-                found_tasks.append(task)
-            
-        return found_tasks
-    
-    def mark_task_completed(self,task_id):
+        return [
+            task
+            for task in tasks
+            if task["priority"].lower() == priority.lower()
+        ]
+
+    def mark_task_completed(self, task_id: int) -> dict :
         """
         Mark a task as completed.
         """
@@ -142,8 +164,72 @@ class TaskService:
 
         for task in tasks:
             if task["id"] == task_id:
-                task["status"] = "Completed"
+                task["status"] = TASK_STATUS_COMPLETED
                 self._save_tasks(tasks)
                 return task
-            
+
         return None
+
+    def get_dashboard(self) -> dict:
+        """
+        Return dashboard statistics.
+        """
+        tasks = self.get_tasks()
+
+        dashboard = {
+            "total": len(tasks),
+            "pending": 0,
+            "completed": 0,
+            "high": 0,
+            "medium": 0,
+            "low": 0,
+        }
+
+        for task in tasks:
+
+            if task["status"] == TASK_STATUS_PENDING:
+                dashboard["pending"] += 1
+
+            elif task["status"] == TASK_STATUS_COMPLETED:
+                dashboard["completed"] += 1
+
+            if task["priority"] == PRIORITY_HIGH:
+                dashboard["high"] += 1
+
+            elif task["priority"] == PRIORITY_MEDIUM:
+                dashboard["medium"] += 1
+
+            elif task["priority"] == PRIORITY_LOW:
+                dashboard["low"] += 1
+
+        return dashboard
+
+    def sort_tasks(self, sort_by: str) -> list:
+        """
+        Sort tasks by the given field.
+        """
+        tasks = self.get_tasks()
+
+        if sort_by == "id":
+            return sorted(tasks, key=lambda task: task["id"])
+
+        if sort_by == "title":
+            return sorted(tasks, key=lambda task: task["title"].lower())
+
+        if sort_by == "status":
+            return sorted(tasks, key=lambda task: task["status"])
+
+        if sort_by == "priority":
+
+            priority_order = {
+                PRIORITY_HIGH: 1,
+                PRIORITY_MEDIUM: 2,
+                PRIORITY_LOW: 3,
+            }
+
+            return sorted(
+                tasks,
+                key=lambda task: priority_order[task["priority"]],
+            )
+
+        return tasks

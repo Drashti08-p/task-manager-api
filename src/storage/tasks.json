@@ -22,10 +22,10 @@
     },
     {
         "id": 5,
-        "title": "Java",
-        "description": "Learn Java",
+        "title": "test",
+        "description": "test",
         "status": "Pending",
-        "priority": "Low"
+        "priority": "high"
     },
     {
         "id": 5,
@@ -36,10 +36,10 @@
     },
     {
         "id": 6,
-        "title": "Test",
-        "description": "Testing",
-        "status": "Pending",
-        "priority": "High"
+        "title": "New updated task",
+        "description": "Testing task",
+        "status": "Completed",
+        "priority": "Medium"
     },
     {
         "id": 7,
@@ -47,5 +47,12 @@
         "description": "Test",
         "status": "Pending",
         "priority": "Low"
+    },
+    {
+        "id": 8,
+        "title": "Testing",
+        "description": "description",
+        "status": "Pending",
+        "priority": "High"
     }
 ]
