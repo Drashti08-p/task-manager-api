@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from database.database import get_connection
 from utils.constants import (
     PRIORITY_HIGH,
     PRIORITY_LOW,
@@ -54,22 +55,37 @@ class TaskService:
         priority: str,
     ) -> dict:
         """
-        Create a new task.
+        Create a new task in the SQLite database
         """
-        tasks = self.get_tasks()
 
-        task = {
-            "id": self._generate_task_id(),
-            "title": title,
-            "description": description,
-            "status": TASK_STATUS_PENDING,
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+                INSERT INTO tasks
+                (
+                title,
+                description,
+                status,
+                priority
+                )
+                VALUES(?,?,?,?)
+            """,
+            (
+                title,description,TASK_STATUS_PENDING,priority
+            )
+        )
+        connection.commit()
+        task_id=cursor.lastrowid
+        connection.close()
+
+        return {
+            "id":task_id,
+            "title":title,
+            "description":description,
+            "status":TASK_STATUS_PENDING,
             "priority": priority,
         }
-
-        tasks.append(task)
-        self._save_tasks(tasks)
-
-        return task
 
     def update_task(
         self,

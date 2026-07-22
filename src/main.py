@@ -1,3 +1,4 @@
+from database.database import initialize_database
 from services.task_service import TaskService
 from utils.helper import print_task, print_tasks
 from utils.validator import (
@@ -259,6 +260,7 @@ def main() -> None:
     """
     Application entry point.
     """
+    initialize_database()
     while True:
         show_menu()
 
