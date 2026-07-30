@@ -23,11 +23,29 @@ class TaskService:
         """
         Read all tasks from the JSON file.
         """
-        if not self.file_path.exists():
-            return []
 
-        with open(self.file_path, "r") as file:
-            return json.load(file)
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            SELECT * FROM tasks ORDER BY id ASC
+            """
+        )
+        rows=cursor.fetchall()
+        connection.close()
+        tasks = []
+        for row in rows:
+            tasks.append(
+                {
+                    "id":row["id"],
+                    "title":row["title"],
+                    "description": row["description"],
+                    "status": row["status"],
+                    "priority": row["priority"],
+                }
+            )
+        return tasks
+     
 
     def _save_tasks(self, tasks: list) -> None:
         """
@@ -97,126 +115,229 @@ class TaskService:
         """
         Update an existing task.
         """
-        tasks = self.get_tasks()
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            UPDATE tasks SET title = ?, description = ?, priority = ? WHERE id = ?  
+            """,
+            (
+            title,
+            description,
+            priority,
+            task_id,
+        ),
+        )
+        connection.commit()
 
-        for task in tasks:
-            if task["id"] == task_id:
-                task["title"] = title
-                task["description"] = description
-                task["priority"] = priority
+        if cursor.rowcount == 0:
+            connection.close()
+            return None
 
-                self._save_tasks(tasks)
-                return task
+        connection.close()
+        return {
+            "id": task_id,
+            "title": title,
+            "description": description,
+            "status": "Pending",
+            "priority": priority,
+        }
 
-        return None
-
-    def delete_task(self, task_id: int) -> bool:
+    def delete_task(self,task_id):
         """
-        Delete a task by ID.
+        Delete a task from SQLite.
         """
-        tasks = self.get_tasks()
-
-        for task in tasks:
-            if task["id"] == task_id:
-                tasks.remove(task)
-                self._save_tasks(tasks)
-                return True
-
-        return False
-
-    def search_by_id(self, task_id: int) -> dict:
+        connection = get_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            """
+            DELETE FROM tasks WHERE id = ?
+            """,(task_id,),
+        )
+        connection.commit()
+        deleted = cursor.rowcount > 0
+        connection.close()
+        return deleted
+    def search_by_id(self, task_id: int):
         """
         Search task by ID.
         """
-        tasks = self.get_tasks()
+        connection= get_connection()
+        cursor= connection.cursor()
 
-        for task in tasks:
-            if task["id"] == task_id:
-                return task
+        cursor.execute(
+            """
+            SELECT * FROM tasks WHERE id = ? 
+            """,
+            (task_id,),
+        )
 
-        return None
+        row = cursor.fetchone()
+        connection.close()
 
-    def search_by_title(self, title: str) -> list:
+        if row is None:
+            return None
+
+        return {
+            "id":row["id"],
+            "title":row["title"],
+            "description":row["description"],
+            "status": row["status"],
+            "priority": row["priority"],
+        }
+
+    def search_by_title(self, title):
         """
         Search tasks by title.
         """
-        tasks = self.get_tasks()
 
-        return [
-            task
-            for task in tasks
-            if title.lower() in task["title"].lower()
-        ]
+        connection = get_connection()
+        cursor = connection.cursor()
 
-    def search_by_status(self, status: str) -> list:
+        cursor.execute(
+        """
+        SELECT *
+        FROM tasks
+        WHERE title LIKE ?
+        """,
+        (f"%{title}%",),
+        )
+
+        rows = cursor.fetchall()
+
+        connection.close()
+
+        tasks = []
+
+        for row in rows:
+            tasks.append(
+                {
+                    "id": row["id"],
+                    "title": row["title"],
+                    "description": row["description"],
+                    "status": row["status"],
+                    "priority": row["priority"],
+                }
+        )
+
+        return tasks    
+
+    def search_by_status(self, status):
         """
         Search tasks by status.
         """
-        tasks = self.get_tasks()
 
-        return [
-            task
-            for task in tasks
-            if task["status"].lower() == status.lower()
-        ]
+        connection = get_connection()
+        cursor = connection.cursor()
 
-    def search_by_priority(self, priority: str) -> list:
+        cursor.execute(
+        """
+        SELECT *
+        FROM tasks
+        WHERE status = ?
+        """,
+        (status,),
+            )
+
+        rows = cursor.fetchall()
+
+        connection.close()
+
+        tasks = []
+
+        for row in rows:
+            tasks.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "description": row["description"],
+                "status": row["status"],
+                "priority": row["priority"],
+            }
+        )
+
+        return tasks        
+
+    def search_by_priority(self, priority):
         """
         Search tasks by priority.
         """
-        tasks = self.get_tasks()
 
-        return [
-            task
-            for task in tasks
-            if task["priority"].lower() == priority.lower()
-        ]
+        connection = get_connection()
+        cursor = connection.cursor()
 
-    def mark_task_completed(self, task_id: int) -> dict :
+        cursor.execute(
         """
-        Mark a task as completed.
+        SELECT *
+        FROM tasks
+        WHERE priority = ?
+        """,
+        (priority,),
+        )
+
+        rows = cursor.fetchall()
+
+        connection.close()
+
+        tasks = []
+
+        for row in rows:
+            tasks.append(
+            {
+                "id": row["id"],
+                "title": row["title"],
+                "description": row["description"],
+                "status": row["status"],
+                "priority": row["priority"],
+            }
+        )
+
+        return tasks
+
+    def get_dashboard(self):
         """
-        tasks = self.get_tasks()
-
-        for task in tasks:
-            if task["id"] == task_id:
-                task["status"] = TASK_STATUS_COMPLETED
-                self._save_tasks(tasks)
-                return task
-
-        return None
-
-    def get_dashboard(self) -> dict:
+        Return dashboard statistics from SQLite.
         """
-        Return dashboard statistics.
-        """
-        tasks = self.get_tasks()
 
-        dashboard = {
-            "total": len(tasks),
-            "pending": 0,
-            "completed": 0,
-            "high": 0,
-            "medium": 0,
-            "low": 0,
-        }
+        connection = get_connection()
+        cursor = connection.cursor()
 
-        for task in tasks:
+        dashboard = {}
 
-            if task["status"] == TASK_STATUS_PENDING:
-                dashboard["pending"] += 1
+        cursor.execute("SELECT COUNT(*) FROM tasks")
+        dashboard["total"] = cursor.fetchone()[0]
 
-            elif task["status"] == TASK_STATUS_COMPLETED:
-                dashboard["completed"] += 1
+        cursor.execute(
+        "SELECT COUNT(*) FROM tasks WHERE status = ?",
+        (TASK_STATUS_PENDING,),
+        )
+        dashboard["pending"] = cursor.fetchone()[0]
 
-            if task["priority"] == PRIORITY_HIGH:
-                dashboard["high"] += 1
+        cursor.execute(
+        "SELECT COUNT(*) FROM tasks WHERE status = ?",
+        (TASK_STATUS_COMPLETED,),
+        )
+        dashboard["completed"] = cursor.fetchone()[0]
 
-            elif task["priority"] == PRIORITY_MEDIUM:
-                dashboard["medium"] += 1
+        cursor.execute( 
+        "SELECT COUNT(*) FROM tasks WHERE priority = ?",
+        (PRIORITY_HIGH,),
+        )
+        dashboard["high"] = cursor.fetchone()[0]
 
-            elif task["priority"] == PRIORITY_LOW:
-                dashboard["low"] += 1
+        cursor.execute(
+        "SELECT COUNT(*) FROM tasks WHERE priority = ?",
+        (PRIORITY_MEDIUM,),
+        )
+        dashboard["medium"] = cursor.fetchone()[0]
+
+        cursor.execute(
+        "SELECT COUNT(*) FROM tasks WHERE priority = ?",
+        (PRIORITY_LOW,),
+        )
+        dashboard["low"] = cursor.fetchone()[0]
+
+        connection.close()
 
         return dashboard
 
